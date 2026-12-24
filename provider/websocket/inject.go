@@ -521,7 +521,7 @@ func encodeBroadcastWire(update []byte) []byte {
 // it; with RoomIdleTimeout > 0 the idle sweeper reclaims them once they
 // have been idle that long.
 func (s *Server) CloseRoom(name string, force bool) error {
-	return s.closeRoom(context.Background(), name, force, nil)
+	return s.closeRoom(context.Background(), name, force, nil, nil)
 }
 
 // CloseRoomWithin is CloseRoom for a caller inside its own Apply on the room,
@@ -550,7 +550,7 @@ func (s *Server) CloseRoomWithinContext(ctx context.Context, name string, doc *c
 	if doc == nil {
 		return ErrNotInApply
 	}
-	return s.closeRoom(ctx, name, force, doc)
+	return s.closeRoom(ctx, name, force, doc, nil)
 }
 
 // maxCloseApplyWaits bounds the flushes a close makes after waiting for peers'
@@ -576,8 +576,11 @@ func (rm *room) closeInUseErr(within *crdt.Doc, force bool) error {
 	return nil
 }
 
-// closeRoom shares close admission and teardown between the public close methods.
-func (s *Server) closeRoom(ctx context.Context, name string, force bool, within *crdt.Doc) error {
+// closeRoom shares close admission and teardown between the public close
+// methods. A non-nil only closes the room only while name still holds that
+// instance, and returns ErrRoomNotFound otherwise, for a close the server
+// itself decided about one room instance.
+func (s *Server) closeRoom(ctx context.Context, name string, force bool, within *crdt.Doc, only *room) error {
 	select {
 	case <-s.shutdownCh:
 		return ErrServerShutdown
@@ -629,8 +632,8 @@ func (s *Server) closeRoom(ctx context.Context, name string, force bool, within 
 		s.rmu.Unlock()
 		return err
 	}
-	if within != nil && rm.doc != within {
-		// The name holds another room instance than the one the calling Apply writes.
+	if (within != nil && rm.doc != within) || (only != nil && rm != only) {
+		// The name holds another room instance than the one the caller means.
 		rm.mu.Unlock()
 		s.rmu.Unlock()
 		return ErrRoomNotFound
