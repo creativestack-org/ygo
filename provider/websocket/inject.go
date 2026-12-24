@@ -277,7 +277,7 @@ func (s *Server) broadcastUpdate(ctx context.Context, room string, update []byte
 //
 // ctx is checked once at entry and not re-checked after fn returns.
 // Once fn's transaction commits, the update has already been queued
-// to persistence via the existing OnUpdate hook. Aborting the
+// to persistence via the room's OnCommit observer. Aborting the
 // broadcast on late context cancellation would leave live peers out
 // of sync with persisted state — the same hazard warned about on
 // BroadcastUpdate. Context cancellation during fn is therefore a
