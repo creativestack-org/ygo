@@ -69,6 +69,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the worker ends that room instance as `ErrStorePermanent` does: its unstored
   batch is dropped unanswered, its peers are closed with 4205, and an
   on-demand flush it was serving is answered. Both are logged with their stacks.
+- **`provider/websocket`: closing a room releases the server's locks by
+  `defer`.** `CloseRoom`, `CloseRoomWithin` and the closes the server decides
+  itself held the server-wide room lock and the room's lock across hand-written
+  unlocks; the work under them is now in helpers that unlock by `defer`, so a
+  panic there cannot leave every room of the server blocked.
 
 ## [1.64.0] — 2026-12-20
 
