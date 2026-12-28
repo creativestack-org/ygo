@@ -57,6 +57,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runs after the commit's `OnUpdate` observers, so a write by a retiring room
   no longer delays the update's relay.
 
+### Fixed
+
+- **`awareness`: a panic while applying an update releases the lock.**
+  `ApplyUpdate` and `ApplyUpdateWith` released the Awareness lock by hand, so a
+  panic under it (in an `Admit` callback, say) left it held, and every later
+  call on that Awareness, a room's teardown included, blocked for good.
+
 ## [1.64.0] — 2026-12-20
 
 ### Added
