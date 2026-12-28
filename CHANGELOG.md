@@ -74,6 +74,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   itself held the server-wide room lock and the room's lock across hand-written
   unlocks; the work under them is now in helpers that unlock by `defer`, so a
   panic there cannot leave every room of the server blocked.
+- **`provider/websocket`: a recovered panic leaves no peer lock held.** The
+  persistence worker's release of answers and a peer's direct write unlock by
+  `defer`, so a panic the worker recovers there no longer keeps that peer from
+  leaving. A panic at a peer's `MaxAckDelay` deadline, which runs on a timer
+  goroutine, is recovered too: that peer's answers are dropped and it is closed
+  with 4205, where it used to end the process.
 
 ## [1.64.0] — 2026-12-20
 
