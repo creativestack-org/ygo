@@ -173,6 +173,13 @@ func (p *peer) drainAcksLocked() {
 	storedSeq := p.room.storedSeq.Load()
 	now := s.acksClock().now()
 	sent := 0
+	// Trimmed by defer, so a panic on a later head leaves no sent answer in
+	// the queue for dropAcksLocked to count a second time.
+	defer func() {
+		if sent > 0 {
+			p.acks = append(p.acks[:0], p.acks[sent:]...)
+		}
+	}()
 	for sent < len(p.acks) {
 		h := &p.acks[sent]
 		if h.flag {
@@ -198,6 +205,7 @@ func (p *peer) drainAcksLocked() {
 	}
 	if sent > 0 {
 		p.acks = append(p.acks[:0], p.acks[sent:]...)
+		sent = 0
 	}
 	p.armAckTimerLocked(now)
 }
