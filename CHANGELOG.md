@@ -63,6 +63,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ApplyUpdate` and `ApplyUpdateWith` released the Awareness lock by hand, so a
   panic under it (in an `Admit` callback, say) left it held, and every later
   call on that Awareness, a room's teardown included, blocked for good.
+- **`provider/websocket`: a panic in a room's persistence worker no longer
+  ends the process.** A merge of a batch that panics is a failed merge, so the
+  batch is stored update by update and the room stays open. Any other panic in
+  the worker ends that room instance as `ErrStorePermanent` does: its unstored
+  batch is dropped unanswered, its peers are closed with 4205, and an
+  on-demand flush it was serving is answered. Both are logged with their stacks.
 
 ## [1.64.0] — 2026-12-20
 
